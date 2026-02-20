@@ -1,0 +1,13 @@
+{
+  "name": "xbookmark",
+  "version": "0.1.0",
+  "description": "Sync X/Twitter bookmarks to Obsidian vault with AI-powered digest",
+  "author": {
+    "name": "isezen",
+    "email": "613356+isezen@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/isezen/XBookmarks",
+  "repository": "https://github.com/isezen/xbookmark-plugin",
+  "license": "MIT",
+  "keywords": ["x", "twitter", "bookmarks", "obsidian", "mcp"]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "xbookmark-plugin",
+  "owner": {
+    "name": "isezen",
+    "email": "613356+isezen@users.noreply.github.com"
+  },
+  "metadata": {
+    "description": "Sync X/Twitter bookmarks to Obsidian vault with AI-powered digest",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "xbookmark",
+      "source": "./plugins/xbookmark",
+      "description": "MCP server for X bookmark sync/search/delete and an AI digest command that analyzes, enriches, and saves bookmarks as organized Obsidian notes.",
+      "version": "0.1.0",
+      "author": {
+        "name": "isezen"
+      },
+      "homepage": "https://github.com/isezen/XBookmarks",
+      "repository": "https://github.com/isezen/xbookmark-plugin",
+      "license": "MIT",
+      "category": "productivity",
+      "keywords": ["x", "twitter", "bookmarks", "obsidian", "mcp", "digest"]
+    }
+  ]
+}
