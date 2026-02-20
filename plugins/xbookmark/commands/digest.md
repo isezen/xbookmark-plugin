@@ -92,15 +92,7 @@ This enables `xbookmark_usage()` to compute estimated costs in the summary.
 2. `xbookmark_sync_all()` — download bookmarks from all accounts → bookmarks.json
 3. Report results: how many tweets downloaded, how many skipped
 
-### Step 2: Identify Unprocessed Bookmarks
-
-1. Call `xbookmark_get_unprocessed()`
-   - Computes diff between bookmarks.json and index.json server-side
-   - Returns only unprocessed bookmarks (saves context window)
-2. If `count == 0` — say "No unprocessed bookmarks" and stop
-3. Report `total_bookmarks` and `total_processed` values from the result
-
-### Step 3: Load Taxonomy
+### Step 2: Load Taxonomy (once)
 
 1. Read `{taxonomy_json_path}` with Read (create empty structure if missing)
 2. Memorize existing categories, tags, and their relationships
@@ -108,6 +100,38 @@ This enables `xbookmark_usage()` to compute estimated costs in the summary.
 
 **Note:** No need to read catalog.json in full.
 Use `xbookmark_search_catalog(query, ...)` tool for merge decisions.
+
+### Step 3: Batch Loop
+
+Process unprocessed bookmarks in batches of **10** to avoid context overflow.
+Each batch is a self-contained unit with its own checkpoint.
+
+```
+BATCH_SIZE = 10
+batch_number = 0
+
+LOOP:
+  1. batch_number += 1
+  2. result = xbookmark_get_unprocessed(limit=BATCH_SIZE)
+  3. if result.count == 0 → EXIT LOOP (all done)
+  4. Report: "Batch {batch_number}: {result.count} bookmark
+     ({result.total_bookmarks - result.total_processed} remaining)"
+  5. For each bookmark in result.bookmarks:
+     → Apply Step 4 (Analysis & Enrichment)
+     → Apply Step 5 (Save to Filesystem) — but SKIP metadata updates
+  6. CHECKPOINT (after all bookmarks in this batch):
+     a. xbookmark_mark_processed([...all tweet_ids in this batch...])
+     b. Update taxonomy.json (counts, tags, sync_history)
+     c. Update catalog.json (add/update entries for this batch)
+  7. Report batch summary: notes created, categories used
+  8. GO TO LOOP
+```
+
+**Why batches?**
+- Prevents context window overflow (50+ bookmarks = too large)
+- Each batch checkpoint ensures no data loss on session interruption
+- Previously completed batches are already marked processed
+- Taxonomy stays fresh across batches (updated at each checkpoint)
 
 #### Category vs. Tag
 
@@ -170,9 +194,9 @@ Example: `{xbookmarks_path}/tools/ai-agents/` — full directory path.
   (e.g., `tools/ai-agents/`, `tools/dev/python/`)
   When creating subfolders, set the `folder` field in taxonomy.json accordingly
 
-### Step 4: Analysis & Enrichment for Each Bookmark
+### Step 4: Analysis & Enrichment (per bookmark)
 
-Apply the following steps for each unprocessed bookmark.
+Apply the following steps for each bookmark in the current batch.
 
 #### bookmarks.json Data Structure
 
@@ -314,7 +338,8 @@ sources section.
 3. Update `index.json`:
    - Call `xbookmark_mark_processed([list_of_processed_tweet_ids])`
    - Dedup is automatic, atomic write guaranteed
-   - **Call immediately after each tweet is processed, do not batch**
+   - **In batch mode:** call once per batch at checkpoint (Step 3.6a)
+   - **In single tweet mode:** call immediately after the tweet is processed
 4. Update `taxonomy.json`:
    - Add new category to `categories` if created
    - Update tag counts (`count`)
@@ -409,10 +434,12 @@ separate line in the sources section.
 
 ### Step 6: Summary Report and Cleanup Offer
 
-Present to the user at the end:
+After the batch loop completes (all unprocessed bookmarks processed),
+present to the user:
 
 1. **Summary report:**
-   - Total tweets processed
+   - Total tweets processed (across all batches)
+   - Number of batches completed
    - Distribution by category
    - Notes created / updated
    - High-priority action items
@@ -441,3 +468,6 @@ Present to the user at the end:
 - Skip tweets that produce errors — continue with the rest
 - NEVER delete X bookmarks without user confirmation
 - Do NOT use Obsidian MCP tools — use only filesystem tools (Read/Write/Glob)
+- **Batch discipline:** Always process in batches of 10. After each batch,
+  checkpoint (mark_processed + update metadata) before fetching the next batch.
+  This prevents data loss on session interruption.
