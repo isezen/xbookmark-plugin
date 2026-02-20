@@ -1,3 +1,16 @@
+# ⚠️ DEPRECATED — Merged into [XBookmarks](https://github.com/isezen/XBookmarks)
+
+This plugin has been merged into the main XBookmarks repository.
+
+**New install command:**
+
+```
+/plugin marketplace add isezen/XBookmarks
+/plugin install xbookmark@XBookmarks
+```
+
+---
+
 # XBookmark Plugin for Claude Code
 
 A Claude Code plugin that syncs X/Twitter bookmarks to your Obsidian vault
